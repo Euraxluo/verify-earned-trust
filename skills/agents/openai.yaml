@@ -1,0 +1,3 @@
+interface:
+  display_name: "Verify (Earned Trust)"
+  short_description: "Explicit-only formal verification for R&D system designs"
