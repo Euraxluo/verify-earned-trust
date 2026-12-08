@@ -16,7 +16,7 @@ formal/<name>/
 - 不变量写「永不发生 X」(safety)。业务规则(如「code 只能换一次」)直接一条不变量,10 行内见分晓;
 - `Next` 写成各 action 的析取(如 `YouPressPlay \/ YouPressStop`),否则 TLC 每步都叫 `Next`,反例没法读;
 - 死锁:正确终态也会破 `NoDeadlock`——加一个只在终态为真且什么都不改的 action(如 `Done == phase \in {"paid","failed"} /\ UNCHANGED vars`);
-- 状态爆炸控制:小集群(2-3 成员)+ 有界消息队列;隔离配置(只修一半)用于判断缺陷归属。
+- 状态爆炸控制:小集群(2–4 成员)+ 有界消息队列;隔离配置(只修一半)用于判断缺陷归属。
 
 ## 规模阶梯(结论强度必须匹配证据强度)
 
