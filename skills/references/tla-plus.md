@@ -18,6 +18,23 @@ formal/<name>/
 - 死锁:正确终态也会破 `NoDeadlock`——加一个只在终态为真且什么都不改的 action(如 `Done == phase \in {"paid","failed"} /\ UNCHANGED vars`);
 - 状态爆炸控制:小集群(2-3 成员)+ 有界消息队列;隔离配置(只修一半)用于判断缺陷归属。
 
+## 规模阶梯(结论强度必须匹配证据强度)
+
+| 要说的结论 | 需要的证据 | 手段 |
+| --- | --- | --- |
+| 「这套规则在架构上没发现反例」 | 小实例穷举 | TLC,常量域取 2–4 |
+| 「压缩后更大实例仍无此反例」 | 对称/视图下的穷举 | SYMMETRY(**仅 safety**)/ VIEW |
+| 「不依赖规模的归纳不变式成立」 | Init 成立 + 一步保持 | Apalache check --inv(与轨迹长度无关) |
+| 「任意规模都成立」 | 机器检查的证明 | TLAPS / Lean(准入门见 lean-gate.md) |
+
+纪律:
+
+- **先小实例秒级迭代**:绝大多数协议/架构 bug 在 2–4 个实体的实例上就能冒出来;每次改模型先小跑,定稿再跑全量。TLC 单次预期超过约 10 分钟,就回头压状态空间,而不是加机器等结论。
+- **小实例 ≠ 任意规模**:存在只在 N≥4 才出现的缺陷(经典例:Safra 算法的 N≤3 漏检);报告必须写清验证范围,不得外推。
+- **压状态优先于扩规模**:缩常量域 → 去无关变量(VIEW)→ 拆不变量分别查 → 对称约简;四步都不够才考虑符号化(Apalache)。
+- **SYMMETRY 对 liveness 不可靠**(等价类的公平性会被合并掉),活性检查禁用;**CONSTRAINT 截断会让 liveness 假阳性**,两者都只用于 safety。
+- **措辞固定**:「在 N≤k 的模型上,TLC 穷举 X 个状态,无反例」;「已证明」只留给 TLAPS/Lean 的证明。
+
 ## 纪律
 
 1. 不变量必须锚定设计条款号,不凭空发明;
@@ -26,15 +43,16 @@ formal/<name>/
 4. 「从未见它红过的检查什么也证明不了」——交付前必须在故意弄坏的变体上看到不变量 VIOLATED(删一个检查/换两步顺序),再恢复;
 5. 反例先翻译成「第几步破了什么」再讲给人听,不贴整段 TLA+。
 
-## 工具链(三选一,按可用性)
+## 工具链(按结论强度选,不是按偏好)
 
 | 工具 | 安装/调用 | 适用 |
 | --- | --- | --- |
-| **TLC 直跑**(默认) | `curl -sSLo /tmp/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar` + JRE 11+,`java -cp /tmp/tla2tools.jar tlc2.TLC <cfg>` | 已有 run.sh 封装的仓库 |
+| **TLC 直跑**(默认) | `curl -sSLo /tmp/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar` + JRE 11+,`java -cp /tmp/tla2tools.jar tlc2.TLC <cfg>` | 小实例穷举(safety 主力;liveness 只在最小模型上跑) |
 | **pstack statechart** | `<statechart skill dir>/scripts/statechart SPEC.tla [--config F] [--view V] [--out D]`(TS 运行时;首跑用 mise 自动装 TLC+Java,需联网) | 要**反例最短路径人话报告 + Mermaid 状态图**时;比裸 TLC 好读 |
-| **Apalache**(符号化) | `brew install apalache`(或官方 bundle),`apalache check --inv=Inv model.tla` | 状态爆炸、TLC 穷不动时的符号模式检查 |
+| **Apalache**(符号化) | `brew install apalache`(或官方 bundle),`apalache check --inv=Inv model.tla` | 归纳不变量检查(Init + 一步保持),与轨迹长度无关;参数无关性质的首选 |
+| **TLAPS**(任意规模证明) | tlaplus 发行包自带 `tlapm` | 只有要主张「任意规模成立」时才上;手写证明,成本高 |
 
-工具选择原则:能装的、下个 agent 一条命令能复跑的优先;TLC 为默认,statechart 用于汇报,Apalache 兜大状态空间。
+工具选择原则:先把结论写清楚再选工具——**「小实例无反例」用 TLC;「不依赖规模的归纳不变式」用 Apalache;「任意规模成立」用 TLAPS/Lean**。裸 TLC 跑全量 liveness 超过约 10 分钟就说明该拆(拆不变量/safety 与 liveness 分模型),不是该等。
 
 ## 反例可视化
 

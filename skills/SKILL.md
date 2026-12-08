@@ -22,7 +22,7 @@ description: Formal, layered verification of a technical system's flow, protocol
 
 1. **盘点**(必做,不许跳过):列「对象 × 已有验证手段」覆盖表,复用已有的,缺口在哪层就用该层手段补。只有无法机器强制的判断才落到文字规则。
 2. **结构/不变量 → Alloy/Dafny**(架构验证主力):通路断言、权限矩阵、生命周期时序、数据不变量。自带运行管线与 48 模式库,详见 [references/alloy-structural.md](references/alloy-structural.md)。
-3. **行为/协议 → TLA+ 模型检查**:并发交错、分布式协议、状态机矩阵。五件套纪律,详见 [references/tla-plus.md](references/tla-plus.md)。
+3. **行为/协议 → TLA+ 模型检查**:并发交错、分布式协议、状态机矩阵。小实例起步(常量域 2–4),状态空间按阶梯治理(小实例穷举 → SYMMETRY/VIEW 压缩 → 归纳不变量+Apalache → 只有要主张「任意规模」才上 TLAPS/Lean);有界 TLC 的结论只能表述为「N≤k 范围内无反例」。五件套纪律,详见 [references/tla-plus.md](references/tla-plus.md)。
 4. **Lean 准入门**(三条件全满足才上):语义规范无界证明 + 差分 oracle(cedar-spec 范式)。不满足留在 Alloy/TLA+,详见 [references/lean-gate.md](references/lean-gate.md)。
 5. **拷问-观察双 agent**(找设计缺口):详见 [references/grill-observer.md](references/grill-observer.md)。铁律:拷问者与观察者不得同族模型。
 6. **坑/架构原则 → lint 自动固化**:把原则清单自动转化成各系统的 lint/import 契约/ast-grep 规则并接入 CI;验证环节的 AI 对照思考(设计是否违反约束)持续产出 GAP 回流此流水线。详见 [references/pit-to-lint.md](references/pit-to-lint.md)。
@@ -44,6 +44,9 @@ description: Formal, layered verification of a technical system's flow, protocol
 - 文字规则顶替可机器强制的约束;
 - 改期望迁就结果(MISMATCH 先查哪边变了);
 - 把有界穷举结论说成「已证明」;
+- 建几百万状态穷举代替「小实例先找 bug」——状态爆炸先压(缩常量域/VIEW/拆不变量/对称),不许靠等待换结论;
+- 在有 liveness 检查时开 SYMMETRY,或用 CONSTRAINT 截断后跑活性(前者合并掉公平性,后者剪掉反例,都会假绿);
+- 小实例全绿就宣称「任意规模成立」——证据强度必须匹配结论强度:要主张任意规模,升级归纳不变量+证明工具(TLAPS/Lean),不是加机器;
 - 量化体永假的空洞断言(每条 check 配 run 场景证前提可满足);
 - 从未见红的检查就当守卫(交付前在破坏变体上看到反例);
 - 拷问者=观察者同族模型互相背书;
